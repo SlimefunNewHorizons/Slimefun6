@@ -1,3 +1,5 @@
+> **Historical notes.** They describe the old 1.21.11 line. The current core targets DrakesPurpur 26.2 on Java 25; see `AGENTS.md`.
+
 # Slimefun 1.21.11 Port Notes
 
 This repository is an unofficial packaging and publication of a `Slimefun4` code line suitable for `Paper/Purpur 1.21.11`.

@@ -1,6 +1,13 @@
 # Engineering Standards for AI Agents & Automated Contributors (AGENTS.md)
 
-This document establishes the binding engineering guidelines for any **Autonomous Agent**, **LLM-assisted developer**, or **Automated CI/CD Workflow** submitting issues, pull requests, or code reviews to the **Slimefun4-Drake** repository.
+This document establishes the binding engineering guidelines for any **Autonomous Agent**, **LLM-assisted developer**, or **Automated CI/CD Workflow** submitting issues, pull requests, or code reviews to the **Slimefun6** repository.
+
+---
+
+## DrakesCraft core
+
+`Slimefun6` `main` is the DrakesCraft core (DrakesPurpur 26.2, Java 25). It replaces `Slimefun4-Drake`: send new core work here.
+Build and test with `mvn -B clean package`.
 
 ---
 
@@ -27,9 +34,9 @@ This document establishes the binding engineering guidelines for any **Autonomou
 
 ---
 
-## 🧪 Verification & Evidence Requirement (Java 21 / Maven / Paper 1.21.11)
+## 🧪 Verification & Evidence Requirement (Java 25 / Maven / Paper 26.2)
 
-Every PR submitted to Slimefun4-Drake with AI assistance **must include verifiable evidence of local execution**:
+Every PR submitted to Slimefun6 with AI assistance **must include verifiable evidence of local execution**:
 
 * **Build / Verification**:
   - `mvn clean test -DskipTests=false` must pass with zero errors.
