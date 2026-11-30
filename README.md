@@ -28,7 +28,7 @@
 >
 > * 🎮 **Server IP**: `mc.drakescraft.cl` *(Java & Bedrock — Port `25565`)*
 > * 📦 **ABI-Verified Builds**: [pack.drakescraft.cl/builds](https://pack.drakescraft.cl/builds/)
-> * 💬 **Discord**: [discord.gg/drakescraft](https://discord.gg/rv3vtXZTk7)
+> * 💬 **Discord**: [discord.gg/rv3vtXZTk7](https://discord.gg/rv3vtXZTk7)
 > * 🌐 **Web & Guide**: [web.drakescraft.cl](https://web.drakescraft.cl)
 >
 > *This core runs in production on DrakesCraft Season 2 together with 110+ Slimefun addons and 9 consolidated StarSuites.*

@@ -159,8 +159,16 @@ public class SqlSfStore implements SfStore {
                 return rs.next() ? rs.getString(1) : null;
             }
         } catch (SQLException e) {
+            logWarning("Error al leer de SQL (" + path + ")", e);
             return null;
         }
+    }
+
+    private static void logWarning(String message, Throwable cause) {
+        java.util.logging.Logger logger = io.github.thebusybiscuit.slimefun4.implementation.Slimefun.instance() != null
+            ? io.github.thebusybiscuit.slimefun4.implementation.Slimefun.logger()
+            : java.util.logging.Logger.getLogger(SqlSfStore.class.getName());
+        logger.log(java.util.logging.Level.WARNING, message, cause);
     }
 
     @Override
@@ -311,6 +319,21 @@ public class SqlSfStore implements SfStore {
             throw new IllegalStateException("export", e);
         }
         return n;
+    }
+
+    /** SQLite: {@code VACUUM INTO} da una copia consistente aun con WAL y escrituras en curso. */
+    @Override
+    public synchronized boolean snapshotTo(@Nonnull java.io.File target) throws IOException {
+        if (!sqlite) {
+            return false;
+        }
+        try (PreparedStatement ps = conn().prepareStatement("VACUUM INTO ?")) {
+            ps.setString(1, target.getAbsolutePath());
+            ps.execute();
+            return true;
+        } catch (SQLException e) {
+            throw new IOException("VACUUM INTO " + target, e);
+        }
     }
 
     @Override

@@ -69,6 +69,7 @@ public class BlockStorage {
     private final ChunkLocationIndex locationsByChunk = new ChunkLocationIndex();
     private final Map<Location, BlockMenu> inventories = new ConcurrentHashMap<>();
     private final Map<String, Config> blocksCache = new ConcurrentHashMap<>();
+    private final Object blocksCacheLock = new Object();
     private final Map<Location, LoadedBlockSource> blockSources = new HashMap<>();
     private final Set<LoadedBlockSource> compactedSources = new HashSet<>();
 
@@ -491,36 +492,40 @@ public class BlockStorage {
 
         int remaining = maxChangesToSave <= 0 ? Integer.MAX_VALUE : maxChangesToSave;
 
-        // Lote: un solo writeAll (fsync en bloque en disco, una transacción en SQL)
-        Map<String, String> batch = new HashMap<>();
-        List<String> batchKeys = new ArrayList<>();
-        List<String> deletes = new ArrayList<>();
-        Iterator<Map.Entry<String, Config>> blockIt = blocksCache.entrySet().iterator();
-        while (blockIt.hasNext() && remaining > 0) {
-            Map.Entry<String, Config> entry = blockIt.next();
-            Config cfg = entry.getValue();
-            String vpath = cfg.getFile().getPath().replace('\\', '/');
+        // Lote: un solo writeAll (fsync en bloque en disco, una transacción en SQL).
+        // Se usa blocksCacheLock (y NO el monitor de BlockStorage) para evitar deadlock
+        // con refreshCache() en el hilo principal cuando BlockMenu.saveAll() espera CraftFuture.get().
+        synchronized (blocksCacheLock) {
+            Map<String, String> batch = new HashMap<>();
+            List<String> batchKeys = new ArrayList<>();
+            List<String> deletes = new ArrayList<>();
+            Iterator<Map.Entry<String, Config>> blockIt = blocksCache.entrySet().iterator();
+            while (blockIt.hasNext() && remaining > 0) {
+                Map.Entry<String, Config> entry = blockIt.next();
+                Config cfg = entry.getValue();
+                String vpath = cfg.getFile().getPath().replace('\\', '/');
 
-            if (cfg.getKeys().isEmpty()) {
-                deletes.add(vpath);
-            } else {
-                batch.put(vpath, cfg.getConfiguration().saveToString());
+                if (cfg.getKeys().isEmpty()) {
+                    deletes.add(vpath);
+                } else {
+                    batch.put(vpath, cfg.getConfiguration().saveToString());
+                }
+                batchKeys.add(entry.getKey());
+                remaining--;
             }
-            batchKeys.add(entry.getKey());
-            remaining--;
-        }
 
-        try {
-            for (String vpath : deletes) {
-                SfStores.get().delete(vpath);
+            try {
+                for (String vpath : deletes) {
+                    SfStores.get().delete(vpath);
+                }
+                SfStores.get().writeAll(batch);
+                // Solo si todo el lote se persistió se descartan; si no, quedan en cola para reintentar.
+                for (String key : batchKeys) {
+                    blocksCache.remove(key);
+                }
+            } catch (IOException x) {
+                Slimefun.logger().log(Level.SEVERE, x, () -> "Could not persist BlockStorage batch (" + batch.size() + " files)");
             }
-            SfStores.get().writeAll(batch);
-            // Solo si todo el lote se persistió se descartan; si no, quedan en cola para reintentar.
-            for (String key : batchKeys) {
-                blocksCache.remove(key);
-            }
-        } catch (IOException x) {
-            Slimefun.logger().log(Level.SEVERE, x, () -> "Could not persist BlockStorage batch (" + batch.size() + " files)");
         }
 
         remaining = BlockMenu.saveAll(inventories, remaining);
@@ -804,6 +809,9 @@ public class BlockStorage {
         String id = cfg.getString("id");
 
         if (previousId != null && !previousId.equals(id)) {
+            if (id == null) {
+                warnIdLost(l, previousId, "setBlockInfo sin 'id'");
+            }
             refreshCache(storage, l, previousId, null, false);
         }
 
@@ -860,7 +868,32 @@ public class BlockStorage {
     }
 
     public static void clearBlockInfo(Location l, boolean destroy) {
+        if (!destroy) {
+            BlockStorage storage = getStorage(l.getWorld());
+
+            if (storage != null && storage.hasInventory(l)) {
+                warnIdLost(l, getLocationInfo(l, "id"), "clearBlockInfo(destroy=false) con inventario");
+            }
+        }
+
         Slimefun.getTickerTask().queueDelete(l, destroy);
+    }
+
+    /**
+     * Ticket 111: maquinas que "se vuelven vanilla" = su entrada .sfb desaparece pero el bloque y
+     * el .sfi siguen ahi. Los dos unicos caminos que hacen eso sin romper el bloque se registran
+     * con el llamador para poder atribuir la proxima perdida.
+     */
+    static void warnIdLost(Location l, @Nullable String previousId, String path) {
+        String caller = StackWalker.getInstance().walk(frames -> frames
+            .map(StackWalker.StackFrame::toStackTraceElement)
+            .filter(e -> !e.getClassName().equals(BlockStorage.class.getName()))
+            .limit(3)
+            .map(StackTraceElement::toString)
+            .reduce((x, y) -> x + " <- " + y)
+            .orElse("?"));
+        Slimefun.logger().log(Level.WARNING, "[BlockStorage] {0} pierde su id {1} sin romperse ({2}); llamador: {3}",
+            new Object[] { serializeLocation(l), previousId, path, caller });
     }
 
     public static void clearAllBlockInfoAtChunk(Chunk chunk, boolean destroy) {
@@ -964,8 +997,10 @@ public class BlockStorage {
             return;
         }
 
-        Config cfg = storage.blocksCache.computeIfAbsent(key, k -> new Config(PATH_BLOCKS + l.getWorld().getName() + '/' + key + ".sfb"));
-        cfg.setValue(serializeLocation(l), value);
+        synchronized (storage.blocksCacheLock) {
+            Config cfg = storage.blocksCache.computeIfAbsent(key, k -> loadBlockCacheConfig(storage, l.getWorld().getName(), k));
+            cfg.setValue(serializeLocation(l), value);
+        }
 
         if (updateTicker) {
             SlimefunItem item = SlimefunItem.getById(key);
@@ -979,6 +1014,67 @@ public class BlockStorage {
                 Slimefun.getTickerTask().enableTicker(l);
             }
         }
+    }
+
+    /**
+     * Loads the current {@code .sfb} block file from the active {@link SfStores} backend
+     * (SQL/disk/cache) instead of reading legacy on-disk files directly, which would
+     * overwrite all machines persisted since the storage backend migration.
+     */
+    @Nonnull
+    static Config loadBlockCacheConfig(@Nonnull String worldName, @Nonnull String itemId) {
+        return loadBlockCacheConfig(null, worldName, itemId);
+    }
+
+    /**
+     * Loads the current {@code .sfb} block file from the active {@link SfStores} backend.
+     * If the backend returns {@code null}/empty (e.g. transient SQL read failure) or invalid YAML,
+     * reconstructs all live blocks of {@code itemId} from {@code storage.storage} in memory so
+     * saving never wipes out existing machines of that ID.
+     */
+    @Nonnull
+    static Config loadBlockCacheConfig(@Nullable BlockStorage storage, @Nonnull String worldName, @Nonnull String itemId) {
+        File file = new File(PATH_BLOCKS + worldName + '/' + itemId + ".sfb");
+        String vpath = file.getPath().replace('\\', '/');
+        String stored = SfStores.get().read(vpath);
+        YamlConfiguration yaml = new YamlConfiguration();
+        boolean loaded = false;
+        boolean parseFailed = false;
+
+        if (stored != null && !stored.isEmpty()) {
+            try {
+                yaml.loadFromString(stored);
+                loaded = true;
+            } catch (org.bukkit.configuration.InvalidConfigurationException ex) {
+                parseFailed = true;
+                blockStorageLogger().log(Level.WARNING, ex, () -> "Failed to parse stored block file from SfStore: " + vpath);
+            }
+        }
+
+        if (!loaded && storage != null) {
+            int rebuilt = 0;
+            for (Map.Entry<Location, Config> entry : storage.storage.entrySet()) {
+                Location loc = entry.getKey();
+                Config blockCfg = entry.getValue();
+                if (loc != null && loc.getWorld() != null && blockCfg != null && itemId.equals(blockCfg.getString("id"))) {
+                    String serialized = serializeBlockInfo(blockCfg);
+                    if (serialized != null) {
+                        yaml.set(serializeLocation(loc), serialized);
+                        rebuilt++;
+                    }
+                }
+            }
+            if (rebuilt > 1 || (rebuilt > 0 && parseFailed)) {
+                int count = rebuilt;
+                blockStorageLogger().log(Level.WARNING, () -> "Reconstructed " + count + " live block(s) from memory for " + vpath + " after empty/failed SfStore read");
+            }
+        }
+
+        return new Config(file, yaml);
+    }
+
+    private static Logger blockStorageLogger() {
+        return Slimefun.instance() != null ? Slimefun.logger() : Logger.getLogger(BlockStorage.class.getName());
     }
 
     @Nullable
