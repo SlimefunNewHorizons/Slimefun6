@@ -129,7 +129,9 @@ jobs:
       - name: Convertir el banner SVG animado a GIF para Modrinth
         run: |
           set -euo pipefail
-          SVG="$(find docs assets . -maxdepth 2 -name 'banner.svg' -o -name '*banner*.svg' 2>/dev/null | head -n1 || true)"
+          # banner.svg en la raiz es el banner de Slimefun 6; docs/banner.svg es el antiguo de Slimefun4-Drake.
+          SVG=banner.svg
+          [ -f "$SVG" ] || SVG="$(find docs assets . -maxdepth 2 -name 'banner.svg' -o -name '*banner*.svg' 2>/dev/null | head -n1 || true)"
           if [ -n "$SVG" ] && [ -f .github/scripts/svg-to-gif.mjs ]; then
             sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
             npm install --no-save puppeteer@23
@@ -151,6 +153,7 @@ jobs:
           PROJECT_SUMMARY: ${{ github.event.repository.description }}
           MODRINTH_DRAFT: ${{ vars.MODRINTH_DRAFT }}
           PROJECT_LICENSE: ${{ vars.MODRINTH_LICENSE }}
+          MODRINTH_DISCORD_URL: https://discord.gg/rv3vtXZTk7
         run: |
           if [ -f .github/scripts/modrinth-ensure-project.mjs ]; then
             node .github/scripts/modrinth-ensure-project.mjs

@@ -7,6 +7,10 @@ const SLUG = (process.env.PROJECT_SLUG || '').toLowerCase();
 const NOMBRE = process.env.PROJECT_NAME || SLUG;
 const RESUMEN = (process.env.PROJECT_SUMMARY || 'Addon de Slimefun4 para Paper 1.21.11.').slice(0, 256);
 const ORG_PEDIDA = process.env.MODRINTH_ORG || '';
+// La pagina de Modrinth usa .modrinth/description.md; el README (notas de build, SVG relativos) es solo el respaldo.
+const RUTA_CUERPO = existsSync('.modrinth/description.md') ? '.modrinth/description.md' : 'README.md';
+const REPO_URL = process.env.GITHUB_REPOSITORY ? `https://github.com/${process.env.GITHUB_REPOSITORY}` : '';
+const DISCORD_URL = process.env.MODRINTH_DISCORD_URL || '';
 
 if (!TOKEN) {
   console.error('Falta MODRINTH_TOKEN.');
@@ -53,8 +57,8 @@ let proyecto = (await buscarProyecto(process.env.MODRINTH_PROJECT_ID)) || (await
 if (!proyecto) {
   console.log(`No existe el proyecto "${SLUG}"; se crea.`);
 
-  const cuerpo = existsSync('README.md')
-    ? readFileSync('README.md', 'utf8')
+  const cuerpo = existsSync(RUTA_CUERPO)
+    ? readFileSync(RUTA_CUERPO, 'utf8')
     : `# ${NOMBRE}\n\nAddon de Slimefun para DrakesCraft.`;
 
   const datos = {
@@ -151,17 +155,25 @@ try {
   console.error('Fallo al subir banner a la galeria:', e.message);
 }
 
-// --- Descripcion larga (README saneado) -------------------------------------------------
+// --- Descripcion larga (.modrinth/description.md) y enlaces laterales ------------------
 try {
-  if (existsSync('README.md')) {
-    let cuerpo = readFileSync('README.md', 'utf8');
-    if (cuerpo.trim() && cuerpo !== proyecto.body) {
+  if (existsSync(RUTA_CUERPO)) {
+    const cuerpo = readFileSync(RUTA_CUERPO, 'utf8');
+    const cambios = {};
+    if (cuerpo.trim() && cuerpo !== proyecto.body) cambios.body = cuerpo;
+    // Los enlaces del repo van en los campos de Modrinth, no en el cuerpo.
+    if (REPO_URL && proyecto.source_url !== REPO_URL) {
+      cambios.source_url = REPO_URL;
+      cambios.issues_url = `${REPO_URL}/issues`;
+    }
+    if (DISCORD_URL && proyecto.discord_url !== DISCORD_URL) cambios.discord_url = DISCORD_URL;
+    if (Object.keys(cambios).length > 0) {
       const r = await fetch(`${V2}/project/${proyecto.id}`, {
         method: 'PATCH',
         headers: { ...cabeceras, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ body: cuerpo }),
+        body: JSON.stringify(cambios),
       });
-      console.log(r.ok ? 'Descripcion sincronizada con el README.' : `Fallo al sincronizar descripcion (HTTP ${r.status}).`);
+      console.log(r.ok ? `Pagina sincronizada desde ${RUTA_CUERPO} (${Object.keys(cambios).join(', ')}).` : `Fallo al sincronizar la pagina (HTTP ${r.status}).`);
     }
   }
 } catch (e) {
