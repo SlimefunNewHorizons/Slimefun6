@@ -55,7 +55,10 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: slimefun-${{ github.event.number }}-${{ env.SHORT_COMMIT_HASH }}
-        path: 'target/Slimefun*.jar'
+        # Only the plugin jar: a sources jar in plugins/ makes the plugin name ambiguous in the end to end test.
+        path: |
+          target/Slimefun*.jar
+          !target/*-sources.jar
         if-no-files-found: error
 
   call-workflows:
