@@ -59,7 +59,7 @@ Upstream development ended: in its farewell announcement (Slimefun Discord, `#an
 
 ## Version support
 
-The Universal 26.x line is one code base that is built and loaded from Minecraft **1.21** up to **26.2**. The jar is compiled against the Paper `1.21.11` API with Java 21 bytecode and runs on Java 21+ (production runs Java 25). Branch details: see "Universal 26.x line" below. Versions older than 1.21 are not supported.
+The Universal 26.x line is one code base that is built and loaded from Minecraft **1.21** up to **26.2**. The jar is compiled against the Paper `1.21.11` API with **Java 25** bytecode (class file major version 69) and requires **Java 25** at runtime. Branch details: see "Universal 26.x line" below. Versions older than 1.21 are not supported.
 
 ## Websites
 
@@ -219,8 +219,8 @@ Names and versions are copied from the `Installed Addons` list printed by `/sf v
 
 ## Runtime contract
 
-- Target: **Java 21** and **Paper/Purpur 1.21.11**.
-- Artifact: `Slimefun-1.2.DEV v11.0-Drake-1.21.11-SNAPSHOT.jar`.
+- Target: **Java 25** and **Paper/Purpur 26.2** (compiled against the Paper `1.21.11` API with Java 25 bytecode).
+- Artifact: `Slimefun-1.2.DEV v11.0-Universal-26.x-SNAPSHOT.jar`.
 - Storage: the normal Slimefun storage contract remains authoritative.
 - Addons: addons load through the public Slimefun API; the core does not silently rewrite their data or recipes.
 - Native acceleration: ABI 1 loads `native/libslimefun_ffi.so`, accelerates
