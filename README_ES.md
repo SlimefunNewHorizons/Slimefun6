@@ -35,7 +35,7 @@ El desarrollo de upstream termino: en su mensaje de despedida (Discord de Slimef
 
 ## Versiones
 
-La linea Universal 26.x es una sola base de codigo que se compila y carga desde Minecraft **1.21** hasta **26.2**: se compila contra la API Paper `1.21.11` con bytecode Java 21 y corre en Java 21+. No se soportan versiones anteriores a 1.21.
+La linea Universal 26.x es una sola base de codigo que se compila y carga desde Minecraft **1.21** hasta **26.2**: el jar se compila contra la API Paper `1.21.11` con bytecode **Java 25** (class file major version 69) y requiere **Java 25** en ejecucion. No se soportan versiones anteriores a 1.21.
 
 ## Sitios web
 
