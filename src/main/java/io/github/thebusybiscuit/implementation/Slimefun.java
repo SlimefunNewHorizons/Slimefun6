@@ -123,6 +123,7 @@ import io.github.thebusybiscuit.slimefun4.implementation.setup.SlimefunItemSetup
 import io.github.thebusybiscuit.slimefun4.implementation.tasks.SlimefunStartupTask;
 import io.github.thebusybiscuit.slimefun4.implementation.tasks.TickerTask;
 import io.github.thebusybiscuit.slimefun4.implementation.tasks.armor.RadiationTask;
+import io.github.thebusybiscuit.slimefun4.implementation.tasks.armor.RadioactiveContainerTask;
 import io.github.thebusybiscuit.slimefun4.implementation.tasks.armor.RainbowArmorTask;
 import io.github.thebusybiscuit.slimefun4.implementation.tasks.armor.SlimefunArmorTask;
 import io.github.thebusybiscuit.slimefun4.implementation.tasks.armor.SolarHelmetTask;
@@ -377,6 +378,9 @@ public class Slimefun extends JavaPlugin implements SlimefunAddon {
             new SlimefunArmorTask().schedule(this, config.getInt("options.armor-update-interval") * 20L);
             if (config.getBoolean("options.enable-radiation")) {
                 new RadiationTask().schedule(this, config.getInt("options.radiation-update-interval") * 20L);
+                if (config.getOrSetDefault("options.radioactive-containers.enabled", true)) {
+                    new RadioactiveContainerTask().schedule(this);
+                }
             }
             new RainbowArmorTask().schedule(this, config.getInt("options.rainbow-armor-update-interval") * 20L);
             new SolarHelmetTask().schedule(this, config.getInt("options.armor-update-interval"));

@@ -11,6 +11,14 @@ options:
   enable-radiation: true
   radiation-update-interval: 1
   radiation-grace-period: 15
+  # Regular chests, barrels and shulker boxes with radioactive items slowly hurt nearby players.
+  # Health never drops below minimum-health because of this (2.0 = one heart).
+  radioactive-containers:
+    enabled: true
+    radius: 4
+    damage: 1.0
+    minimum-health: 6.0
+    warning-seconds: 10
   rainbow-armor-update-interval: 3
   # Auto-save periódico (jugadores sucios + bloques con cambios). Al apagar el servidor Slimefun
   # ejecuta además un guardado completo de perfiles en memoria, BlockStorage y chunks (ver onDisable).

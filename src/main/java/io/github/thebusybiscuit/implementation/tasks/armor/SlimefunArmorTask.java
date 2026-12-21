@@ -7,7 +7,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 
 import io.github.thebusybiscuit.slimefun4.api.items.HashedArmorpiece;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun4.api.player.PlayerProfile;
 import io.github.thebusybiscuit.slimefun4.core.attributes.Radioactive;
 import io.github.thebusybiscuit.slimefun4.implementation.Slimefun;
@@ -28,6 +27,7 @@ public class SlimefunArmorTask extends AbstractArmorTask {
     @ParametersAreNonnullByDefault
     protected void onPlayerTick(Player p, PlayerProfile profile) {
         ItemStack[] armor = p.getInventory().getArmorContents();
+        profile.refreshArmor(p);
         updateAndHandleArmor(p, armor, profile.getArmor());
     }
 
@@ -36,17 +36,6 @@ public class SlimefunArmorTask extends AbstractArmorTask {
         for (int slot = 0; slot < 4; slot++) {
             ItemStack item = armor[slot];
             HashedArmorpiece armorPiece = cachedArmor[slot];
-
-            if (armorPiece.hasDiverged(item)) {
-                SlimefunItem sfItem = SlimefunItem.getByItem(item);
-
-                if (!(sfItem instanceof SlimefunArmorPiece)) {
-                    // If it isn't actually Armor, then we won't care about it.
-                    sfItem = null;
-                }
-
-                armorPiece.update(item, sfItem);
-            }
 
             if (item != null && armorPiece.getItem().isPresent()) {
                 Slimefun.runSync(() -> {

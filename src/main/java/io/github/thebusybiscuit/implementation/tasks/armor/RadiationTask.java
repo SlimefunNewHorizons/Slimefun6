@@ -6,6 +6,7 @@ import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun4.api.player.PlayerProfile;
 import io.github.thebusybiscuit.slimefun4.core.attributes.ProtectionType;
 import io.github.thebusybiscuit.slimefun4.core.attributes.RadiationSymptom;
+import io.github.thebusybiscuit.slimefun4.core.services.sounds.SoundEffect;
 import io.github.thebusybiscuit.slimefun4.core.attributes.Radioactive;
 import io.github.thebusybiscuit.slimefun4.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun4.implementation.listeners.RadioactivityListener;
@@ -63,6 +64,9 @@ public class RadiationTask extends AbstractArmorTask {
             if (exposureTotal > 0) {
                 if (exposureLevelBefore == 0) {
                     Slimefun.getLocalization().sendMessage(p, "messages.radiation");
+                    SoundEffect.RADIATION_WARNING_SOUND.playFor(p);
+                } else {
+                    SoundEffect.RADIATION_GEIGER_SOUND.playFor(p);
                 }
 
                 RadiationUtils.addExposure(p, exposureTotal);
@@ -111,7 +115,7 @@ public class RadiationTask extends AbstractArmorTask {
      *
      * @return Returns true if the {@link Player} is within their grace period.
      */
-    private boolean withinGracePeriod(@Nonnull Player player) {
+    static boolean withinGracePeriod(@Nonnull Player player) {
         Long gracePeriodEnd = ACTIVE_GRACE_PERIODS.get(player.getUniqueId());
 
         if (gracePeriodEnd == null) {

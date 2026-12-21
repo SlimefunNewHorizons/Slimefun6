@@ -17,6 +17,7 @@ import javax.annotation.Nullable;
 import io.github.thebusybiscuit.slimefun4.storage.data.PlayerData;
 import org.apache.commons.lang.Validate;
 import org.bukkit.Bukkit;
+import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
 import org.bukkit.ChatColor;
 import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
@@ -90,6 +91,25 @@ public class PlayerProfile {
      */
     public @Nonnull HashedArmorpiece[] getArmor() {
         return armor;
+    }
+
+    /**
+     * This synchronizes the cached armor with what the given {@link Player} is wearing right now.
+     * 
+     * @param p
+     *            The {@link Player} this {@link PlayerProfile} belongs to
+     */
+    public void refreshArmor(@Nonnull Player p) {
+        ItemStack[] worn = p.getInventory().getArmorContents();
+
+        // Called from async armor tasks and from the main thread
+        synchronized (armor) {
+            for (int slot = 0; slot < armor.length; slot++) {
+                if (armor[slot].hasDiverged(worn[slot])) {
+                    armor[slot].update(worn[slot], SlimefunItem.getByItem(worn[slot]));
+                }
+            }
+        }
     }
 
     /**
@@ -547,6 +567,12 @@ public class PlayerProfile {
 
     public boolean hasFullProtectionAgainst(@Nonnull ProtectionType type) {
         Validate.notNull(type, "ProtectionType must not be null.");
+
+        // The cache is only updated every few seconds, a suit that was just equipped must count immediately
+        Player player = getPlayer();
+        if (player != null) {
+            refreshArmor(player);
+        }
 
         int armorCount = 0;
         NamespacedKey setId = null;

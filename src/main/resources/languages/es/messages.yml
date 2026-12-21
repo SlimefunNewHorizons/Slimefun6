@@ -211,6 +211,7 @@ messages:
   cannot-place: '&c¡No puedes colocar ese bloque ahí!'
   no-pvp: '&c¡No puedes pelear aquí!'
   radiation: '&4¡Te has expuesto a radiación mortal! &c¡Desaste del objeto radiactivo o equipate un traje HazMat!'
+  radioactive-container: '&4¡El cofre en &e%location% &4contiene ítems radiactivos! &cMuévelos a un &bCofre de Plomo &c(Lead-Lined Chest) o usa un traje Hazmat completo.'
   opening-guide: '&bAbriendo la guía, esto puede tomar unos segundos...'
   opening-backpack: '&bAbriendo la mochila, esto podría tomar unos segundos...'
   no-iron-golem-heal: '&cEso no es un lingote de hierro. ¡No puedes usar esto para sanar a los Golems de Hierro!'
