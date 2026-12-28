@@ -1,5 +1,7 @@
 package io.github.thebusybiscuit.slimefun4.implementation.listeners;
 
+import java.io.File;
+import java.lang.management.ManagementFactory;
 import java.util.logging.Level;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -32,6 +34,12 @@ public final class PluginShutdownSaveListener implements Listener {
             return;
         }
 
+        // An admin or the plugin itself already wrote this file: memory may be older, so keep the file.
+        if (!shouldSave(new File(plugin.getDataFolder(), "config.yml"),
+                ManagementFactory.getRuntimeMXBean().getStartTime())) {
+            return;
+        }
+
         try {
             plugin.saveConfig();
         } catch (Exception ex) {
@@ -42,5 +50,9 @@ public final class PluginShutdownSaveListener implements Listener {
             );
         }
     }
-}
 
+    /** True only for an existing file that nobody has changed since the server process started. */
+    static boolean shouldSave(File config, long serverStart) {
+        return config.isFile() && config.lastModified() < serverStart;
+    }
+}
